@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/tvRecipient"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="@color/colorTextPrimary"/>
+        <ImageButton android:id="@+id/btnDelete"
+            android:layout_width="32dp" android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_close" android:tint="@color/colorError"/>
+    </LinearLayout>
+    <TextView android:id="@+id/tvContent"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textSize="13sp" android:textColor="@color/colorTextSecondary"
+        android:maxLines="2" android:ellipsize="end"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginTop="4dp">
+        <TextView android:id="@+id/tvScheduledTime"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="12sp" android:textColor="@color/colorPrimary"/>
+        <TextView android:id="@+id/tvChannel"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:background="@drawable/bg_chip_sms"
+            android:paddingHorizontal="6dp" android:textSize="10sp" android:textColor="@color/colorSmsChip"/>
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="@color/colorDivider" android:layout_marginTop="8dp"/>
+</LinearLayout>

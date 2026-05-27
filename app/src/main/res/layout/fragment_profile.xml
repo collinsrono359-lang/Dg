@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Header -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="180dp"
+            android:background="@color/colorPrimaryDark"
+            android:orientation="horizontal"
+            android:gravity="end"
+            android:padding="12dp">
+            <ImageButton android:id="@+id/btnSettings"
+                android:layout_width="40dp" android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_settings" android:tint="@color/white"/>
+        </LinearLayout>
+
+        <!-- Avatar -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center_horizontal"
+            android:layout_marginTop="-48dp">
+            <de.hdodenhof.circleimageview.CircleImageView
+                android:id="@+id/ivAvatar"
+                android:layout_width="96dp" android:layout_height="96dp"
+                android:src="@drawable/ic_person"
+                android:elevation="4dp"/>
+            <ImageButton android:id="@+id/btnEdit"
+                android:layout_width="36dp" android:layout_height="36dp"
+                android:layout_marginTop="-18dp"
+                android:layout_marginStart="60dp"
+                android:background="@drawable/bg_send_button"
+                android:src="@drawable/ic_edit" android:tint="@color/white"
+                android:elevation="4dp"/>
+        </LinearLayout>
+
+        <!-- View mode -->
+        <LinearLayout android:id="@+id/layoutView"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="16dp" android:gravity="center_horizontal">
+            <TextView android:id="@+id/tvName"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="22sp" android:textStyle="bold" android:textColor="@color/colorTextPrimary"/>
+            <TextView android:id="@+id/tvPhone"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="14sp" android:textColor="@color/colorTextSecondary" android:layout_marginTop="4dp"/>
+            <TextView android:id="@+id/tvStatus"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="13sp" android:textColor="@color/colorPrimary" android:layout_marginTop="4dp"/>
+            <TextView android:id="@+id/tvBio"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="14sp" android:textColor="@color/colorTextSecondary" android:layout_marginTop="8dp"
+                android:gravity="center"/>
+        </LinearLayout>
+
+        <!-- Edit mode -->
+        <LinearLayout android:id="@+id/layoutEdit"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="16dp"
+            android:visibility="gone">
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="Display Name"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etNameEdit"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="Bio"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etBioEdit"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:maxLines="3"/>
+            </com.google.android.material.textfield.TextInputLayout>
+            <Spinner android:id="@+id/spinnerStatus"
+                android:layout_width="match_parent" android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_input_rounded"
+                android:paddingHorizontal="12dp"/>
+            <Button android:id="@+id/btnSave"
+                android:layout_width="match_parent" android:layout_height="48dp"
+                android:layout_marginTop="16dp"
+                android:text="Save Changes"
+                android:backgroundTint="@color/colorPrimary"
+                android:textColor="@color/white"/>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

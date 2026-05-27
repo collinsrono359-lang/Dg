@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/colorToolbar"/>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- SIM Info -->
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="SIM Cards" android:textSize="11sp" android:textColor="@color/colorPrimary"
+                android:paddingHorizontal="16dp" android:paddingTop="16dp" android:paddingBottom="4dp"
+                android:textAllCaps="true"/>
+            <TextView android:id="@+id/tvSimInfo"
+                android:layout_width="match_parent" android:layout_height="48dp"
+                android:paddingHorizontal="16dp" android:gravity="center_vertical"
+                android:textSize="14sp" android:textColor="@color/colorTextPrimary"/>
+            <View android:id="@+id/rowDefaultSim"
+                android:layout_width="match_parent" android:layout_height="48dp"
+                android:background="?attr/selectableItemBackground"/>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+            <!-- Notifications -->
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Notifications" android:textSize="11sp" android:textColor="@color/colorPrimary"
+                android:paddingHorizontal="16dp" android:paddingTop="16dp" android:paddingBottom="4dp"
+                android:textAllCaps="true"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swNotifications"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swSound"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swVibration"/>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+            <!-- Privacy -->
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Privacy" android:textSize="11sp" android:textColor="@color/colorPrimary"
+                android:paddingHorizontal="16dp" android:paddingTop="16dp" android:paddingBottom="4dp"
+                android:textAllCaps="true"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swReadReceipts"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swOnlineStatus"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swLastSeen"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swAppLock"/>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+            <!-- Messaging -->
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Messaging" android:textSize="11sp" android:textColor="@color/colorPrimary"
+                android:paddingHorizontal="16dp" android:paddingTop="16dp" android:paddingBottom="4dp"
+                android:textAllCaps="true"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swEnterToSend"/>
+            <LinearLayout android:id="@+id/rowDefaultChannel"
+                android:layout_width="match_parent" android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="Default Channel" android:textSize="15sp"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="13sp" android:textColor="@color/colorTextSecondary" android:text="Internet ▸"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/rowFontSize"
+                android:layout_width="match_parent" android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="Font Size" android:textSize="15sp"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="13sp" android:textColor="@color/colorTextSecondary" android:text="Medium ▸"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/rowAutoReply"
+                android:layout_width="match_parent" android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="Auto Reply" android:textSize="15sp"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="13sp" android:textColor="@color/colorTextSecondary" android:text="▸"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/rowScheduled"
+                android:layout_width="match_parent" android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="Scheduled Messages" android:textSize="15sp"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="13sp" android:textColor="@color/colorTextSecondary" android:text="▸"/>
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+            <!-- Appearance -->
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Appearance" android:textSize="11sp" android:textColor="@color/colorPrimary"
+                android:paddingHorizontal="16dp" android:paddingTop="16dp" android:paddingBottom="4dp"
+                android:textAllCaps="true"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swDarkMode"/>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+            <!-- Data -->
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Storage &amp; Data" android:textSize="11sp" android:textColor="@color/colorPrimary"
+                android:paddingHorizontal="16dp" android:paddingTop="16dp" android:paddingBottom="4dp"
+                android:textAllCaps="true"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swAutoDownloadWifi"/>
+            <LinearLayout android:id="@+id/rowClearCache"
+                android:layout_width="match_parent" android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Clear Cache" android:textSize="15sp"/>
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+            <!-- Other -->
+            <LinearLayout android:id="@+id/rowBlocked"
+                android:layout_width="match_parent" android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Blocked Users" android:textSize="15sp"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/rowAbout"
+                android:layout_width="match_parent" android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="About ChatWorld" android:textSize="15sp"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/rowLogout"
+                android:layout_width="match_parent" android:layout_height="56dp"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Logout" android:textSize="15sp" android:textColor="@color/colorError"/>
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="40dp"/>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

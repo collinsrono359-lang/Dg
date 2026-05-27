@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:background="@color/colorToolbar"
+        android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
+        <ImageButton android:id="@+id/btnBack"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_arrow_back" android:tint="@color/white"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:text="Create Group"
+            android:textSize="18sp" android:textStyle="bold" android:textColor="@color/white"
+            android:layout_marginStart="8dp"/>
+        <Button android:id="@+id/btnCreate"
+            android:layout_width="wrap_content" android:layout_height="36dp"
+            android:text="Create"
+            android:backgroundTint="@color/white"
+            android:textColor="@color/colorPrimary"
+            android:enabled="false"/>
+    </LinearLayout>
+
+    <!-- Group info -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:padding="12dp"
+        android:background="@color/colorSurface" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="60dp" android:layout_height="60dp">
+            <de.hdodenhof.circleimageview.CircleImageView
+                android:id="@+id/ivGroupPhoto"
+                android:layout_width="60dp" android:layout_height="60dp"
+                android:src="@drawable/ic_person"
+                android:background="@color/colorInputBackground"/>
+            <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                android:layout_gravity="bottom|end"
+                android:src="@drawable/ic_add_chat"
+                android:background="@color/colorPrimary"
+                android:tint="@color/white"/>
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
+            <EditText android:id="@+id/etGroupName"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="Group name" android:textSize="16sp"
+                android:background="@null"/>
+            <EditText android:id="@+id/etDescription"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="Description (optional)" android:textSize="13sp"
+                android:background="@null"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Selected members strip -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvSelected"
+        android:layout_width="match_parent" android:layout_height="80dp"
+        android:paddingHorizontal="8dp"
+        android:background="@color/colorSurface"/>
+
+    <TextView android:id="@+id/tvSelectedCount"
+        android:layout_width="match_parent" android:layout_height="36dp"
+        android:text="Select members"
+        android:textSize="12sp" android:textColor="@color/colorTextSecondary"
+        android:paddingHorizontal="16dp" android:gravity="center_vertical"
+        android:background="#F5F5F5"/>
+
+    <ProgressBar android:id="@+id/progressBar"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="center" android:visibility="gone"/>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvContacts"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"/>
+</LinearLayout>

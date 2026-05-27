@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "991861216952",
+    "project_id": "chatme-eaf0a",
+    "storage_bucket": "chatme-eaf0a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:991861216952:android:95d4520c53f579cb8ac64d",
+        "android_client_info": {
+          "package_name": "com.chatworld.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCtBavLCNjHJ7AW-pw_60fG2HHmvpXgAfM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

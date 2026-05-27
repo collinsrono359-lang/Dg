@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="Trigger word / phrase"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etTrigger"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="Auto reply response"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etResponse"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="4"/>
+    </com.google.android.material.textfield.TextInputLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:text="Match Type"
+        android:textSize="12sp" android:textColor="@color/colorTextSecondary"/>
+    <Spinner android:id="@+id/spMatchType"
+        android:layout_width="match_parent" android:layout_height="40dp"
+        android:background="@drawable/bg_input_rounded" android:paddingHorizontal="8dp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:text="Channel"
+        android:textSize="12sp" android:textColor="@color/colorTextSecondary"/>
+    <Spinner android:id="@+id/spChannel"
+        android:layout_width="match_parent" android:layout_height="40dp"
+        android:background="@drawable/bg_input_rounded" android:paddingHorizontal="8dp"/>
+</LinearLayout>
