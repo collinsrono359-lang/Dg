@@ -6,10 +6,12 @@
     <string name="get_started">Get Started</string>
     <string name="onboarding_title_1">Dual SIM Messenger</string>
     <string name="onboarding_subtitle_1">Send messages via Internet or SMS from any SIM card with one tap</string>
-    <string name="onboarding_title_2">Smart Content Detection</string>
-    <string name="onboarding_subtitle_2">OTPs, links, phone numbers and transactions are automatically detected and actionable</string>
-    <string name="onboarding_title_3">Secure &amp; Encrypted</string>
-    <string name="onboarding_subtitle_3">Your messages are protected with Firebase Auth and end-to-end delivery tracking</string>
+    <string name="onboarding_title_2">AI Auto Reply</string>
+    <string name="onboarding_subtitle_2">Let AI respond for you using OpenAI, Groq, Anthropic, DeepSeek, or Gemini — your key, stored securely on-device</string>
+    <string name="onboarding_title_3">Secure &amp; Private</string>
+    <string name="onboarding_subtitle_3">Powered by Supabase with real-time sync, typing indicators, and end-to-end delivery tracking</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="continue_as_guest">Continue as Guest</string>
     <string name="type_message">Type a message…</string>
     <string name="search_contacts">Search contacts</string>
     <string name="search_messages">Search messages</string>
@@ -52,4 +54,12 @@
     <string name="storage">Storage &amp; Data</string>
     <string name="help">Help</string>
     <string name="about">About</string>
+    <string name="ai_auto_reply">AI Auto Reply</string>
+    <string name="ai_provider">AI Provider</string>
+    <string name="ai_key_saved">Key saved securely</string>
+    <string name="ai_key_deleted">Key deleted</string>
+    <string name="ai_enabled">Auto-reply enabled</string>
+    <string name="ai_disabled">Auto-reply disabled</string>
+    <string name="guest_mode_warning">Guest mode: messages not synced to cloud</string>
+    <string name="supabase_error_retry">Connection error. Retrying…</string>
 </resources>

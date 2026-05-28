@@ -18,7 +18,8 @@ class ChatWorldApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        FirebaseApp.initializeApp(this)
+        // Firebase kept only for FCM push notifications
+        runCatching { FirebaseApp.initializeApp(this) }
         createNotificationChannels()
     }
 

@@ -1,18 +1,19 @@
 package com.chatworld.app.data.repository
 
-import com.chatworld.app.data.firebase.*
+import com.chatworld.app.data.supabase.*
 import com.chatworld.app.data.local.dao.*
 import com.chatworld.app.data.local.entities.*
 import com.chatworld.app.data.models.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class MessageRepository @Inject constructor(
     private val dao: MessageDao,
-    private val fb: FirebaseMessageSource,
+    private val remote: SupabaseMessageSource,
     private val convDao: ConversationDao
 ) {
     fun getMessages(convId: String): Flow<List<Message>> =
@@ -23,7 +24,7 @@ class MessageRepository @Inject constructor(
 
     suspend fun sendInternetMessage(msg: Message): Result<Unit> {
         dao.insert(msg.toEntity())
-        val result = fb.sendMessage(msg)
+        val result = remote.sendMessage(msg)
         dao.updateStatus(msg.id, if (result.isSuccess) MessageStatus.SENT else MessageStatus.FAILED)
         return result
     }
@@ -33,44 +34,41 @@ class MessageRepository @Inject constructor(
 
     suspend fun setStarred(id: String, starred: Boolean) {
         dao.setStarred(id, starred)
-        fb.setStarred(id, starred)
+        remote.setStarred(id, starred)
     }
 
     suspend fun setPinned(id: String, pinned: Boolean) = dao.setPinned(id, pinned)
 
     suspend fun deleteMessage(id: String) {
         dao.softDelete(id)
-        fb.deleteMessage(id)
+        remote.deleteMessage(id)
     }
 
     suspend fun deleteAllInConversation(convId: String) = dao.deleteAllInConversation(convId)
 
     suspend fun markAllRead(convId: String, uid: String) {
         dao.markAllRead(convId, uid)
-        fb.markAllRead(convId, uid)
+        remote.markAllRead(convId, uid)
         convDao.clearUnread(convId)
     }
 
     fun searchMessages(convId: String, q: String): Flow<List<Message>> =
         dao.search(convId, q).map { it.map { e -> e.toMessage() } }
 
-    suspend fun uploadMedia(localPath: String, convId: String, fileName: String): Result<String> =
-        fb.uploadMedia(localPath, convId, fileName)
+    suspend fun uploadMedia(file: File, convId: String): Result<String> =
+        remote.uploadMedia(file, convId)
 
     suspend fun forwardMessage(msg: Message, targetConvIds: List<String>, senderId: String): Result<Unit> =
-        fb.forwardMessage(msg, targetConvIds, senderId)
+        remote.forwardMessage(msg, targetConvIds, senderId)
 
-    suspend fun addReaction(msgId: String, userId: String, emoji: String): Result<Unit> =
-        fb.addReaction(msgId, userId, emoji)
-
-    fun listenRemoteMessages(convId: String) = fb.listenMessages(convId)
+    fun listenRemoteMessages(convId: String) = remote.listenMessages(convId)
     suspend fun syncMessages(msgs: List<Message>) = dao.insertAll(msgs.map { it.toEntity() })
 }
 
 @Singleton
 class ConversationRepository @Inject constructor(
     private val dao: ConversationDao,
-    private val fb: FirebaseConversationSource
+    private val remote: SupabaseConversationSource
 ) {
     fun getActiveConversations(): Flow<List<Conversation>> =
         dao.getActive().map { it.map { e -> e.toConversation() } }
@@ -78,28 +76,20 @@ class ConversationRepository @Inject constructor(
     fun getArchivedConversations(): Flow<List<Conversation>> =
         dao.getArchived().map { it.map { e -> e.toConversation() } }
 
-    fun listenRemote(uid: String) = fb.listenConversations(uid)
-    fun listenConversation(convId: String) = fb.listenConversation(convId)
+    fun listenRemote(uid: String) = remote.listenConversations(uid)
+    fun listenConversation(convId: String) = remote.listenConversation(convId)
 
     suspend fun createOrGetConversation(uid1: String, uid2: String): String =
-        fb.getOrCreate(uid1, uid2)
-
-    suspend fun createGroupConversation(conv: Conversation): Result<Unit> {
-        dao.insert(conv.toEntity())
-        return fb.createGroupConversation(conv)
-    }
+        remote.getOrCreate(uid1, uid2)
 
     suspend fun saveConversation(conv: Conversation) {
         dao.insert(conv.toEntity())
-        fb.createConversation(conv)
+        remote.createConversation(conv)
     }
 
-    suspend fun updateGroupInfo(convId: String, name: String, description: String, photoUrl: String) =
-        fb.updateGroupInfo(convId, name, description, photoUrl)
+    suspend fun updateTyping(convId: String, uid: String, typing: Boolean) =
+        remote.updateTyping(convId, uid, typing)
 
-    suspend fun addGroupMember(convId: String, uid: String) = fb.addGroupMember(convId, uid)
-    suspend fun removeGroupMember(convId: String, uid: String) = fb.removeGroupMember(convId, uid)
-    suspend fun updateTyping(convId: String, uid: String, typing: Boolean) = fb.updateTyping(convId, uid, typing)
     suspend fun setPin(id: String, v: Boolean) = dao.setPin(id, v)
     suspend fun setMute(id: String, v: Boolean) = dao.setMute(id, v)
     suspend fun setArchive(id: String, v: Boolean) = dao.setArchive(id, v)
@@ -111,18 +101,18 @@ class ConversationRepository @Inject constructor(
 }
 
 @Singleton
-class UserRepository @Inject constructor(private val fb: FirebaseUserSource) {
-    fun listenUser(uid: String) = fb.listenUser(uid)
-    suspend fun getUser(uid: String) = fb.getUser(uid)
-    suspend fun upsertUser(user: User) = fb.upsertUser(user)
+class UserRepository @Inject constructor(private val remote: SupabaseUserSource) {
+    fun listenUser(uid: String) = remote.listenUser(uid)
+    suspend fun getUser(uid: String) = remote.getUser(uid)
+    suspend fun upsertUser(user: User) = remote.upsertUser(user)
     suspend fun updateProfile(uid: String, name: String, bio: String, status: String, photoUrl: String) =
-        fb.updateProfile(uid, name, bio, status, photoUrl)
-    suspend fun updatePresence(uid: String, online: Boolean) = fb.updatePresence(uid, online)
-    suspend fun updateFcmToken(uid: String, token: String) = fb.updateFcmToken(uid, token)
-    suspend fun getUsersByPhones(phones: List<String>) = fb.getUsersByPhones(phones)
-    suspend fun searchUsers(q: String) = fb.searchUsers(q)
-    suspend fun blockUser(myUid: String, targetUid: String) = fb.blockUser(myUid, targetUid)
-    suspend fun unblockUser(myUid: String, targetUid: String) = fb.unblockUser(myUid, targetUid)
+        remote.updateProfile(uid, name, bio, status, photoUrl)
+    suspend fun updatePresence(uid: String, online: Boolean) = remote.updatePresence(uid, online)
+    suspend fun updateFcmToken(uid: String, token: String) = remote.updateFcmToken(uid, token)
+    suspend fun getUsersByPhones(phones: List<String>) = remote.getUsersByPhones(phones)
+    suspend fun searchUsers(q: String) = remote.searchUsers(q)
+    suspend fun blockUser(myUid: String, targetUid: String) = remote.blockUser(myUid, targetUid)
+    suspend fun unblockUser(myUid: String, targetUid: String) = remote.unblockUser(myUid, targetUid)
 }
 
 @Singleton

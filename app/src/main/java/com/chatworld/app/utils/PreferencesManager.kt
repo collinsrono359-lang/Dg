@@ -31,6 +31,10 @@ class PreferencesManager @Inject constructor(@ApplicationContext ctx: Context) {
         get() = prefs.getBoolean("is_logged_in", false)
         set(v) = prefs.edit().putBoolean("is_logged_in", v).apply()
 
+    var isGuest: Boolean
+        get() = prefs.getBoolean("is_guest", false)
+        set(v) = prefs.edit().putBoolean("is_guest", v).apply()
+
     var onboardingDone: Boolean
         get() = prefs.getBoolean("onboarding_done", false)
         set(v) = prefs.edit().putBoolean("onboarding_done", v).apply()
@@ -68,7 +72,7 @@ class PreferencesManager @Inject constructor(@ApplicationContext ctx: Context) {
         set(v) = prefs.edit().putInt("default_sim_slot", v).apply()
 
     var darkMode: Boolean
-        get() = prefs.getBoolean("dark_mode", false)
+        get() = prefs.getBoolean("dark_mode", true)
         set(v) = prefs.edit().putBoolean("dark_mode", v).apply()
 
     var lastSyncTime: Long

@@ -1,54 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Primary brand colors -->
-    <color name="colorPrimary">#25D366</color>
-    <color name="colorPrimaryVariant">#1DA851</color>
-    <color name="colorPrimaryDark">#075E54</color>
-    <color name="colorSecondary">#128C7E</color>
-    <color name="colorSecondaryVariant">#075E54</color>
-    <color name="colorBackground">#FFFFFF</color>
-    <color name="colorSurface">#FFFFFF</color>
-    <color name="colorError">#F44336</color>
+    <!-- Primary purple brand palette — matches uploaded UI screenshots -->
+    <color name="colorPrimary">#7C3AED</color>
+    <color name="colorPrimaryVariant">#6D28D9</color>
+    <color name="colorPrimaryDark">#1A0533</color>
+    <color name="colorSecondary">#9F67FF</color>
+    <color name="colorSecondaryVariant">#5B21B6</color>
+    <color name="colorAccent">#A855F7</color>
+
+    <!-- Backgrounds -->
+    <color name="colorBackground">#0D0520</color>
+    <color name="colorSurface">#1A0A33</color>
+    <color name="colorSurfaceVariant">#22103D</color>
+    <color name="colorSurfaceCard">#1E0E38</color>
+    <color name="colorInputBackground">#1E0E38</color>
+
+    <!-- Text -->
     <color name="colorOnPrimary">#FFFFFF</color>
     <color name="colorOnSecondary">#FFFFFF</color>
-    <color name="colorOnBackground">#1C1C1C</color>
-    <color name="colorOnSurface">#1C1C1C</color>
+    <color name="colorOnBackground">#F3F0FF</color>
+    <color name="colorOnSurface">#F3F0FF</color>
+    <color name="colorTextPrimary">#F3F0FF</color>
+    <color name="colorTextSecondary">#A78BFA</color>
+    <color name="colorTextHint">#6B4FA8</color>
+    <color name="colorError">#F87171</color>
 
-    <!-- Chat bubble colors -->
-    <color name="colorBubbleOut">#DCF8C6</color>
-    <color name="colorBubbleIn">#FFFFFF</color>
-    <color name="colorBubbleOutDark">#056162</color>
-    <color name="colorBubbleInDark">#1F2C34</color>
-    <color name="colorChatBackground">#ECE5DD</color>
-    <color name="colorChatBackgroundDark">#0B141A</color>
+    <!-- Chat bubbles — deep purple theme -->
+    <color name="colorBubbleOut">#6D28D9</color>
+    <color name="colorBubbleIn">#22103D</color>
+    <color name="colorBubbleOutDark">#5B21B6</color>
+    <color name="colorBubbleInDark">#1A0A33</color>
+    <color name="colorChatBackground">#0D0520</color>
+    <color name="colorChatBackgroundDark">#0D0520</color>
 
-    <!-- Status colors -->
-    <color name="colorStatusSent">#A0A0A0</color>
-    <color name="colorStatusDelivered">#A0A0A0</color>
-    <color name="colorStatusRead">#4FC3F7</color>
-    <color name="colorStatusFailed">#F44336</color>
+    <!-- Status -->
+    <color name="colorStatusSent">#A78BFA</color>
+    <color name="colorStatusDelivered">#A78BFA</color>
+    <color name="colorStatusRead">#C4B5FD</color>
+    <color name="colorStatusFailed">#F87171</color>
+
+    <!-- Indicators -->
+    <color name="colorOnlineIndicator">#34D399</color>
+    <color name="colorOfflineIndicator">#6B4FA8</color>
+    <color name="colorUnreadBadge">#7C3AED</color>
+    <color name="colorDivider">#2D1458</color>
+    <color name="colorMessageSelected">#337C3AED</color>
+    <color name="colorStarred">#FBBF24</color>
+
+    <!-- Call -->
+    <color name="colorCallMissed">#F87171</color>
+    <color name="colorCallIncoming">#34D399</color>
+    <color name="colorCallOutgoing">#818CF8</color>
+
+    <!-- SIM chips -->
+    <color name="colorSmsChip">#F97316</color>
+    <color name="colorInternetChip">#7C3AED</color>
+
+    <!-- Toolbar / nav -->
+    <color name="colorToolbar">#1A0533</color>
+    <color name="colorToolbarDark">#0D0520</color>
+    <color name="colorNavBar">#0D0520</color>
+    <color name="colorNavBarSelected">#7C3AED</color>
+    <color name="colorNavBarUnselected">#6B4FA8</color>
+
+    <!-- Onboarding gradients -->
+    <color name="colorOnboarding1">#1A0533</color>
+    <color name="colorOnboarding2">#0D0520</color>
+    <color name="colorOnboarding3">#1E0E38</color>
+
+    <!-- Premium gold -->
+    <color name="colorPremium">#F59E0B</color>
 
     <!-- Misc -->
-    <color name="colorDivider">#E0E0E0</color>
-    <color name="colorMessageSelected">#1F25D366</color>
-    <color name="colorStarred">#FFD700</color>
-    <color name="colorSmsChip">#FF6B35</color>
-    <color name="colorInternetChip">#25D366</color>
-    <color name="colorOnboarding1">#EDFFF5</color>
-    <color name="colorOnboarding2">#E8F4FF</color>
-    <color name="colorOnboarding3">#FFF3E8</color>
-    <color name="colorUnreadBadge">#25D366</color>
-    <color name="colorCallMissed">#F44336</color>
-    <color name="colorCallIncoming">#25D366</color>
-    <color name="colorCallOutgoing">#2196F3</color>
-    <color name="colorToolbar">#075E54</color>
-    <color name="colorToolbarDark">#1F2C34</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="transparent">#00000000</color>
-    <color name="colorTextPrimary">#1C1C1C</color>
-    <color name="colorTextSecondary">#737373</color>
-    <color name="colorTextHint">#A0A0A0</color>
-    <color name="colorInputBackground">#F5F5F5</color>
-    <color name="colorOnlineIndicator">#25D366</color>
+    <color name="colorPurpleGlow">#7C3AED</color>
+    <color name="colorButtonPrimary">#7C3AED</color>
+    <color name="colorButtonPrimaryPressed">#5B21B6</color>
 </resources>

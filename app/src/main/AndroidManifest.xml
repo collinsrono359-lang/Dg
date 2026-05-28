@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -26,6 +27,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
     <uses-permission android:name="android.permission.FLASHLIGHT" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".ChatWorldApplication"
@@ -36,7 +38,19 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ChatWorld"
         android:hardwareAccelerated="true"
-        android:largeHeap="true">
+        android:largeHeap="true"
+        android:usesCleartextTraffic="false">
+
+        <!-- File Provider for camera -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- Activities -->
         <activity android:name=".ui.splash.SplashActivity"
@@ -54,8 +68,9 @@
         <activity android:name=".ui.permissions.PermissionsActivity"
             android:exported="false" android:noHistory="true"/>
 
-        <activity android:name=".ui.auth.PhoneAuthActivity"
-            android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <!-- Google Sign-In replaces Phone Auth -->
+        <activity android:name=".ui.auth.GoogleAuthActivity"
+            android:exported="false" android:noHistory="true"/>
 
         <activity android:name=".ui.auth.ProfileSetupActivity"
             android:exported="false" android:windowSoftInputMode="adjustResize"/>
@@ -97,6 +112,10 @@
 
         <activity android:name=".ui.imageviewer.ImageViewerActivity"
             android:exported="false" android:theme="@style/Theme.ChatWorld.Dark"/>
+
+        <!-- AI Auto Reply Settings -->
+        <activity android:name=".ui.ai.AiAutoReplySettingsActivity"
+            android:exported="false" android:windowSoftInputMode="adjustResize"/>
 
         <!-- Services -->
         <service android:name=".services.MessengerFirebaseMessagingService"
