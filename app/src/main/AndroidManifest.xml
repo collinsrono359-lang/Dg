@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.PROCESS_OUTGOING_CALLS" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
@@ -28,6 +29,9 @@
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
     <uses-permission android:name="android.permission.FLASHLIGHT" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BROADCAST_SMS"
+        tools:ignore="ProtectedPermissions" />
 
     <application
         android:name=".ChatWorldApplication"
@@ -41,7 +45,12 @@
         android:largeHeap="true"
         android:usesCleartextTraffic="false">
 
-        <!-- File Provider for camera -->
+        <!-- Required for SMS app role -->
+        <activity
+            android:name="com.android.internal.app.ChooserActivity"
+            tools:ignore="InternalInsets"/>
+
+        <!-- File Provider for camera/media -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
@@ -52,13 +61,26 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Activities -->
+        <!-- ── Activities ────────────────────────────────────────────────────── -->
+
         <activity android:name=".ui.splash.SplashActivity"
-            android:exported="true" android:theme="@style/Theme.ChatWorld.Splash"
+            android:exported="true"
+            android:theme="@style/Theme.ChatWorld.Splash"
             android:noHistory="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Required SMS app role intents -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.SENDTO" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
             </intent-filter>
         </activity>
 
@@ -68,13 +90,19 @@
         <activity android:name=".ui.permissions.PermissionsActivity"
             android:exported="false" android:noHistory="true"/>
 
-        <!-- Google Sign-In replaces Phone Auth -->
+        <!-- Auth activities -->
         <activity android:name=".ui.auth.GoogleAuthActivity"
             android:exported="false" android:noHistory="true"/>
+
+        <activity android:name=".ui.auth.EmailAuthActivity"
+            android:exported="false"
+            android:noHistory="false"
+            android:windowSoftInputMode="adjustResize"/>
 
         <activity android:name=".ui.auth.ProfileSetupActivity"
             android:exported="false" android:windowSoftInputMode="adjustResize"/>
 
+        <!-- Main -->
         <activity android:name=".ui.main.MainActivity"
             android:exported="false" android:launchMode="singleTop"/>
 
@@ -83,12 +111,23 @@
             android:windowSoftInputMode="adjustResize"
             android:parentActivityName=".ui.main.MainActivity"/>
 
+        <!-- Calls -->
         <activity android:name=".ui.calls.CallActivity"
             android:exported="false"
             android:showOnLockScreen="true"
             android:turnScreenOn="true"
-            android:keepScreenOn="true"/>
+            android:keepScreenOn="true"
+            android:launchMode="singleTop"/>
 
+        <activity android:name=".ui.calls.IncomingCallActivity"
+            android:exported="false"
+            android:showOnLockScreen="true"
+            android:turnScreenOn="true"
+            android:keepScreenOn="true"
+            android:theme="@style/Theme.ChatWorld"
+            android:launchMode="singleTop"/>
+
+        <!-- Other screens -->
         <activity android:name=".ui.group.CreateGroupActivity"
             android:exported="false" android:windowSoftInputMode="adjustResize"/>
 
@@ -113,11 +152,11 @@
         <activity android:name=".ui.imageviewer.ImageViewerActivity"
             android:exported="false" android:theme="@style/Theme.ChatWorld.Dark"/>
 
-        <!-- AI Auto Reply Settings -->
         <activity android:name=".ui.ai.AiAutoReplySettingsActivity"
             android:exported="false" android:windowSoftInputMode="adjustResize"/>
 
-        <!-- Services -->
+        <!-- ── Services ──────────────────────────────────────────────────────── -->
+
         <service android:name=".services.MessengerFirebaseMessagingService"
             android:exported="false">
             <intent-filter>
@@ -129,8 +168,11 @@
             android:exported="false"
             android:foregroundServiceType="dataSync"/>
 
-        <!-- Receivers -->
-        <receiver android:name=".services.SmsReceiver" android:exported="true"
+        <!-- ── Receivers ─────────────────────────────────────────────────────── -->
+
+        <!-- SMS default app required receivers -->
+        <receiver android:name=".services.SmsReceiver"
+            android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter android:priority="999">
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
@@ -139,6 +181,13 @@
 
         <receiver android:name=".services.SmsSentReceiver" android:exported="false"/>
         <receiver android:name=".services.SmsDeliveredReceiver" android:exported="false"/>
+
+        <receiver android:name=".services.PhoneStateReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE"/>
+            </intent-filter>
+        </receiver>
+
         <receiver android:name=".services.NotificationActionReceiver" android:exported="false"/>
 
         <receiver android:name=".services.BootReceiver" android:exported="true">
@@ -147,7 +196,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- WorkManager initializer -->
+        <!-- WorkManager -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"

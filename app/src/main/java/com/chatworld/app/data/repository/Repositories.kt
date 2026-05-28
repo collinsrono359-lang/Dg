@@ -1,12 +1,16 @@
 package com.chatworld.app.data.repository
 
+import android.content.Context
+import android.net.Uri
 import com.chatworld.app.data.supabase.*
 import com.chatworld.app.data.local.dao.*
 import com.chatworld.app.data.local.entities.*
 import com.chatworld.app.data.models.*
+import com.chatworld.app.utils.NoConnectivityException
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.io.File
+import java.io.FileNotFoundException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -14,7 +18,8 @@ import javax.inject.Singleton
 class MessageRepository @Inject constructor(
     private val dao: MessageDao,
     private val remote: SupabaseMessageSource,
-    private val convDao: ConversationDao
+    private val convDao: ConversationDao,
+    @ApplicationContext private val ctx: Context
 ) {
     fun getMessages(convId: String): Flow<List<Message>> =
         dao.getMessages(convId).map { it.map { e -> e.toMessage() } }
@@ -55,8 +60,18 @@ class MessageRepository @Inject constructor(
     fun searchMessages(convId: String, q: String): Flow<List<Message>> =
         dao.search(convId, q).map { it.map { e -> e.toMessage() } }
 
-    suspend fun uploadMedia(file: File, convId: String): Result<String> =
-        remote.uploadMedia(file, convId)
+    /** Upload media file from URI and return public URL */
+    suspend fun uploadMedia(uriString: String, convId: String, fileName: String): Result<String> {
+        return runCatching {
+            val uri = Uri.parse(uriString)
+            val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw FileNotFoundException("Cannot read file: $uriString")
+            val path = "$convId/${System.currentTimeMillis()}_$fileName"
+            remote.uploadMedia(bytes, path).getOrThrow()
+        }.onFailure {
+            if (it !is NoConnectivityException) android.util.Log.e("MessageRepo", "uploadMedia error: ${it.message}")
+        }
+    }
 
     suspend fun forwardMessage(msg: Message, targetConvIds: List<String>, senderId: String): Result<Unit> =
         remote.forwardMessage(msg, targetConvIds, senderId)

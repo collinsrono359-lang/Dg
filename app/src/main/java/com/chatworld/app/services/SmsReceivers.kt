@@ -7,6 +7,7 @@ import android.content.Intent
 import android.provider.Telephony
 import com.chatworld.app.data.models.*
 import com.chatworld.app.data.repository.MessageRepository
+import com.chatworld.app.utils.BlockingManager
 import com.chatworld.app.utils.NotificationHelper
 import com.chatworld.app.utils.PreferencesManager
 import com.chatworld.app.utils.SmartContentDetector
@@ -19,20 +20,27 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class SmsReceiver : BroadcastReceiver() {
+
     @Inject lateinit var notifHelper: NotificationHelper
     @Inject lateinit var detector: SmartContentDetector
     @Inject lateinit var msgRepo: MessageRepository
     @Inject lateinit var prefs: PreferencesManager
+    @Inject lateinit var blockingManager: BlockingManager
 
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
+
         val grouped = mutableMapOf<String, StringBuilder>()
         messages.forEach { sms ->
             grouped.getOrPut(sms.displayOriginatingAddress) { StringBuilder() }
                 .append(sms.displayMessageBody)
         }
+
         grouped.forEach { (sender, body) ->
+            // Device-level block check: drop SMS from blocked numbers
+            if (blockingManager.isPhoneBlocked(sender)) return@forEach
+
             val text = body.toString()
             val detected = detector.detect(text)
             val msgType = detector.getMessageType(text)
@@ -49,17 +57,20 @@ class SmsReceiver : BroadcastReceiver() {
                 timestamp = System.currentTimeMillis()
             )
             CoroutineScope(Dispatchers.IO).launch {
-                msgRepo.saveLocalMessage(msg)
-                notifHelper.showMessageNotification(
-                    convId = sender.normalise(),
-                    senderName = sender,
-                    senderAvatar = null,
-                    messageText = text,
-                    channel = MessageChannel.SMS
-                )
+                runCatching { msgRepo.saveLocalMessage(msg) }
+                runCatching {
+                    notifHelper.showMessageNotification(
+                        convId = sender.normalise(),
+                        senderName = sender,
+                        senderAvatar = null,
+                        messageText = text,
+                        channel = MessageChannel.SMS
+                    )
+                }
             }
         }
     }
+
     private fun String.normalise() = replace("[^0-9+]".toRegex(), "")
 }
 
@@ -69,7 +80,7 @@ class SmsSentReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val msgId = intent.getStringExtra("msgId") ?: return
         val status = if (resultCode == Activity.RESULT_OK) MessageStatus.SENT else MessageStatus.FAILED
-        CoroutineScope(Dispatchers.IO).launch { msgRepo.updateStatus(msgId, status) }
+        CoroutineScope(Dispatchers.IO).launch { runCatching { msgRepo.updateStatus(msgId, status) } }
     }
 }
 
@@ -78,14 +89,14 @@ class SmsDeliveredReceiver : BroadcastReceiver() {
     @Inject lateinit var msgRepo: MessageRepository
     override fun onReceive(ctx: Context, intent: Intent) {
         val msgId = intent.getStringExtra("msgId") ?: return
-        CoroutineScope(Dispatchers.IO).launch { msgRepo.updateStatus(msgId, MessageStatus.DELIVERED) }
+        CoroutineScope(Dispatchers.IO).launch { runCatching { msgRepo.updateStatus(msgId, MessageStatus.DELIVERED) } }
     }
 }
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            ctx.startService(Intent(ctx, PresenceService::class.java))
+            runCatching { ctx.startService(Intent(ctx, PresenceService::class.java)) }
         }
     }
 }
@@ -115,15 +126,19 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     timestamp = System.currentTimeMillis()
                 )
                 CoroutineScope(Dispatchers.IO).launch {
-                    if (channel == MessageChannel.INTERNET) msgRepo.sendInternetMessage(msg)
-                    else msgRepo.saveLocalMessage(msg)
-                    notifHelper.cancelNotification(convId)
+                    runCatching {
+                        if (channel == MessageChannel.INTERNET) msgRepo.sendInternetMessage(msg)
+                        else msgRepo.saveLocalMessage(msg)
+                        notifHelper.cancelNotification(convId)
+                    }
                 }
             }
             "com.chatworld.app.MARK_READ_ACTION" -> {
                 CoroutineScope(Dispatchers.IO).launch {
-                    msgRepo.markAllRead(convId, prefs.currentUserId)
-                    notifHelper.cancelNotification(convId)
+                    runCatching {
+                        msgRepo.markAllRead(convId, prefs.currentUserId)
+                        notifHelper.cancelNotification(convId)
+                    }
                 }
             }
         }

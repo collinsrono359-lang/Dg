@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="64dp"
+    android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:paddingHorizontal="12dp"
+    android:paddingVertical="10dp"
     android:gravity="center_vertical">
+
     <de.hdodenhof.circleimageview.CircleImageView
         android:id="@+id/ivAvatar"
         android:layout_width="44dp" android:layout_height="44dp"
         android:src="@drawable/ic_person"/>
+
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
         android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
         <TextView android:id="@+id/tvName"
@@ -18,11 +21,27 @@
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textSize="12sp" android:textColor="@color/colorTextSecondary"/>
     </LinearLayout>
-    <Button android:id="@+id/btnUnblock"
-        android:layout_width="wrap_content" android:layout_height="32dp"
-        android:text="Unblock"
-        android:backgroundTint="@color/colorError"
-        android:textColor="@color/white"
-        android:textSize="12sp"
-        android:paddingHorizontal="12dp"/>
+
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="end">
+
+        <Button android:id="@+id/btnUnblock"
+            android:layout_width="wrap_content" android:layout_height="32dp"
+            android:text="Unblock (app)"
+            android:backgroundTint="@color/colorError"
+            android:textColor="@color/white"
+            android:textSize="11sp"
+            android:paddingHorizontal="10dp"
+            android:layout_marginBottom="4dp"/>
+
+        <Button android:id="@+id/btnUnblockDevice"
+            android:layout_width="wrap_content" android:layout_height="32dp"
+            android:text="Unblock (device)"
+            android:backgroundTint="@color/colorSurfaceVariant"
+            android:textColor="@color/colorTextPrimary"
+            android:textSize="11sp"
+            android:paddingHorizontal="10dp"
+            android:visibility="gone"/>
+    </LinearLayout>
+
 </LinearLayout>

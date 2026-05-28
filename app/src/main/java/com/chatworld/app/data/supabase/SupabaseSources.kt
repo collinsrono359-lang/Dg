@@ -3,14 +3,16 @@ package com.chatworld.app.data.supabase
 import android.util.Log
 import com.chatworld.app.BuildConfig
 import com.chatworld.app.data.models.*
+import com.chatworld.app.utils.NetworkUtils
+import com.chatworld.app.utils.NoConnectivityException
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.realtime.*
 import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -128,26 +130,34 @@ data class SupabaseUser(
 // ── Message Source ─────────────────────────────────────────────────────────────
 
 @Singleton
-class SupabaseMessageSource @Inject constructor(private val client: SupabaseClient) {
-
+class SupabaseMessageSource @Inject constructor(
+    private val client: SupabaseClient,
+    private val networkUtils: NetworkUtils
+) {
     private val messages get() = client.postgrest["messages"]
 
     fun listenMessages(conversationId: String): Flow<List<Message>> = callbackFlow {
-        val channel = client.realtime.createChannel("messages_$conversationId")
-        channel.postgresChangeFlow<PostgresAction>(schema = "public") {
-            table = "messages"
-            filter = "conversation_id=eq.$conversationId"
-        }.collect { _ ->
-            val result = runCatching {
-                messages.select {
-                    filter { eq("conversation_id", conversationId); eq("is_deleted", false) }
-                    order("timestamp", Order.ASCENDING)
-                }.decodeList<SupabaseMessage>().map { it.toMessage() }
-            }
-            if (result.isSuccess) trySend(result.getOrDefault(emptyList()))
-            else Log.w(TAG, "listenMessages error: ${result.exceptionOrNull()?.message}")
+        val channel = runCatching { client.realtime.createChannel("messages_$conversationId") }.getOrElse {
+            Log.w(TAG, "Could not create realtime channel: ${it.message}")
+            awaitClose {}
+            return@callbackFlow
         }
-        channel.subscribe()
+        runCatching {
+            channel.postgresChangeFlow<PostgresAction>(schema = "public") {
+                table = "messages"
+                filter = "conversation_id=eq.$conversationId"
+            }.collect { _ ->
+                val result = runCatching {
+                    messages.select {
+                        filter { eq("conversation_id", conversationId); eq("is_deleted", false) }
+                        order("timestamp", Order.ASCENDING)
+                    }.decodeList<SupabaseMessage>().map { it.toMessage() }
+                }
+                if (result.isSuccess) trySend(result.getOrDefault(emptyList()))
+                else Log.w(TAG, "listenMessages refresh error: ${result.exceptionOrNull()?.message}")
+            }
+        }
+        runCatching { channel.subscribe() }
         // Emit initial data
         runCatching {
             messages.select {
@@ -159,22 +169,25 @@ class SupabaseMessageSource @Inject constructor(private val client: SupabaseClie
         awaitClose { runCatching { client.realtime.removeChannel(channel) } }
     }
 
-    suspend fun sendMessage(msg: Message): Result<Unit> = runCatching {
-        messages.upsert(msg.toSupabase())
-        updateConversationLastMessage(msg)
-    }.onFailure { Log.e(TAG, "sendMessage failed: ${it.message}") }
+    suspend fun sendMessage(msg: Message): Result<Unit> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            messages.upsert(msg.toSupabase())
+            updateConversationLastMessage(msg)
+        }.onFailure { Log.e(TAG, "sendMessage failed: ${it.message}") }
+    }
 
     private suspend fun updateConversationLastMessage(msg: Message) {
         runCatching {
-            val previewText = when (msg.type) {
+            val preview = when (msg.type) {
                 MessageType.IMAGE -> "Photo"
                 MessageType.VIDEO -> "Video"
                 MessageType.AUDIO, MessageType.VOICE -> "Audio"
-                MessageType.FILE -> msg.fileName
+                MessageType.FILE -> msg.fileName.ifBlank { "File" }
                 else -> msg.content
             }
             client.postgrest["conversations"].update({
-                set("last_message", previewText)
+                set("last_message", preview)
                 set("last_message_time", msg.timestamp)
                 set("last_message_sender_id", msg.senderId)
                 set("last_message_type", msg.type.name)
@@ -183,99 +196,126 @@ class SupabaseMessageSource @Inject constructor(private val client: SupabaseClie
         }.onFailure { Log.w(TAG, "updateLastMessage failed: ${it.message}") }
     }
 
-    suspend fun updateMessageStatus(msgId: String, status: MessageStatus): Result<Unit> = runCatching {
-        messages.update({
-            set("status", status.name)
-            if (status == MessageStatus.DELIVERED) set("delivered_at", System.currentTimeMillis())
-            if (status == MessageStatus.READ) set("read_at", System.currentTimeMillis())
-        }) { filter { eq("id", msgId) } }
-    }.onFailure { Log.e(TAG, "updateMessageStatus failed: ${it.message}") }
+    suspend fun updateMessageStatus(msgId: String, status: MessageStatus): Result<Unit> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            messages.update({
+                set("status", status.name)
+                if (status == MessageStatus.DELIVERED) set("delivered_at", System.currentTimeMillis())
+                if (status == MessageStatus.READ)      set("read_at", System.currentTimeMillis())
+            }) { filter { eq("id", msgId) } }
+        }.onFailure { Log.e(TAG, "updateMessageStatus failed: ${it.message}") }
+    }
 
-    suspend fun markAllRead(convId: String, userId: String): Result<Unit> = runCatching {
-        messages.update({
-            set("status", MessageStatus.READ.name)
-            set("read_at", System.currentTimeMillis())
-        }) {
-            filter {
-                eq("conversation_id", convId)
-                neq("sender_id", userId)
-                neq("status", MessageStatus.READ.name)
+    suspend fun markAllRead(convId: String, userId: String): Result<Unit> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            messages.update({
+                set("status", MessageStatus.READ.name)
+                set("read_at", System.currentTimeMillis())
+            }) {
+                filter {
+                    eq("conversation_id", convId)
+                    neq("sender_id", userId)
+                    neq("status", MessageStatus.READ.name)
+                }
             }
-        }
-        client.postgrest["conversations"].update({ set("unread_count", 0) }) {
-            filter { eq("id", convId) }
-        }
-    }.onFailure { Log.e(TAG, "markAllRead failed: ${it.message}") }
+            client.postgrest["conversations"].update({ set("unread_count", 0) }) {
+                filter { eq("id", convId) }
+            }
+        }.onFailure { Log.e(TAG, "markAllRead failed: ${it.message}") }
+    }
 
-    suspend fun deleteMessage(msgId: String): Result<Unit> = runCatching {
-        messages.update({ set("is_deleted", true) }) { filter { eq("id", msgId) } }
-    }.onFailure { Log.e(TAG, "deleteMessage failed: ${it.message}") }
+    suspend fun deleteMessage(msgId: String): Result<Unit> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            messages.update({ set("is_deleted", true) }) { filter { eq("id", msgId) } }
+        }.onFailure { Log.e(TAG, "deleteMessage failed: ${it.message}") }
+    }
 
     suspend fun setStarred(msgId: String, starred: Boolean): Result<Unit> = runCatching {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
         messages.update({ set("is_starred", starred) }) { filter { eq("id", msgId) } }
     }.onFailure { Log.e(TAG, "setStarred failed: ${it.message}") }
 
-    suspend fun uploadMedia(file: File, convId: String): Result<String> = runCatching {
-        val bucket = client.storage["media"]
-        val path = "$convId/${System.currentTimeMillis()}_${file.name}"
-        bucket.upload(path, file.readBytes(), upsert = true)
-        val url = BuildConfig.SUPABASE_URL + "/storage/v1/object/public/media/$path"
-        url
-    }.onFailure { Log.e(TAG, "uploadMedia failed: ${it.message}") }
+    suspend fun uploadMedia(fileBytes: ByteArray, path: String): Result<String> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            val bucket = client.storage["media"]
+            bucket.upload(path, fileBytes, upsert = true)
+            "${BuildConfig.SUPABASE_URL}/storage/v1/object/public/media/$path"
+        }.onFailure { Log.e(TAG, "uploadMedia failed: ${it.message}") }
+    }
 
-    suspend fun forwardMessage(original: Message, targetConvIds: List<String>, senderId: String): Result<Unit> = runCatching {
-        targetConvIds.forEach { convId ->
-            val fwd = original.copy(
-                id = "${System.currentTimeMillis()}_${convId.hashCode()}",
-                conversationId = convId, senderId = senderId,
-                isForwarded = true, timestamp = System.currentTimeMillis(),
-                status = MessageStatus.QUEUED
-            )
-            messages.upsert(fwd.toSupabase())
-            updateConversationLastMessage(fwd)
-        }
-    }.onFailure { Log.e(TAG, "forwardMessage failed: ${it.message}") }
+    suspend fun forwardMessage(original: Message, targetConvIds: List<String>, senderId: String): Result<Unit> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            targetConvIds.forEach { convId ->
+                val fwd = original.copy(
+                    id = "${System.currentTimeMillis()}_${convId.hashCode()}",
+                    conversationId = convId, senderId = senderId,
+                    isForwarded = true, timestamp = System.currentTimeMillis(),
+                    status = MessageStatus.QUEUED
+                )
+                messages.upsert(fwd.toSupabase())
+                updateConversationLastMessage(fwd)
+            }
+        }.onFailure { Log.e(TAG, "forwardMessage failed: ${it.message}") }
+    }
 }
 
 // ── Conversation Source ────────────────────────────────────────────────────────
 
 @Singleton
-class SupabaseConversationSource @Inject constructor(private val client: SupabaseClient) {
-
+class SupabaseConversationSource @Inject constructor(
+    private val client: SupabaseClient,
+    private val networkUtils: NetworkUtils
+) {
     private val conversations get() = client.postgrest["conversations"]
 
     fun listenConversations(userId: String): Flow<List<Conversation>> = callbackFlow {
-        val ch = client.realtime.createChannel("conversations_$userId")
-        ch.postgresChangeFlow<PostgresAction>(schema = "public") {
-            table = "conversations"
-        }.collect { _ ->
-            fetchConversationsForUser(userId).onSuccess { trySend(it) }
+        val ch = runCatching { client.realtime.createChannel("conversations_$userId") }.getOrElse {
+            Log.w(TAG, "Realtime not available: ${it.message}")
+            awaitClose {}
+            return@callbackFlow
         }
-        ch.subscribe()
+        runCatching {
+            ch.postgresChangeFlow<PostgresAction>(schema = "public") {
+                table = "conversations"
+            }.collect { _ ->
+                fetchConversationsForUser(userId).onSuccess { trySend(it) }
+            }
+        }
+        runCatching { ch.subscribe() }
         fetchConversationsForUser(userId).onSuccess { trySend(it) }
         awaitClose { runCatching { client.realtime.removeChannel(ch) } }
     }
 
     private suspend fun fetchConversationsForUser(userId: String): Result<List<Conversation>> = runCatching {
-        conversations.select {
-            order("updated_at", Order.DESCENDING)
-        }.decodeList<SupabaseConversation>()
+        conversations.select { order("updated_at", Order.DESCENDING) }
+            .decodeList<SupabaseConversation>()
             .filter { userId in it.participantIds && !it.isArchived }
             .map { it.toConversation() }
     }.onFailure { Log.e(TAG, "fetchConversations failed: ${it.message}") }
 
     fun listenConversation(convId: String): Flow<Conversation?> = callbackFlow {
-        val ch = client.realtime.createChannel("conv_$convId")
-        ch.postgresChangeFlow<PostgresAction>(schema = "public") {
-            table = "conversations"
-            filter = "id=eq.$convId"
-        }.collect { _ ->
-            runCatching {
-                conversations.select { filter { eq("id", convId) } }
-                    .decodeSingleOrNull<SupabaseConversation>()?.toConversation()
-            }.onSuccess { trySend(it) }
+        val ch = runCatching { client.realtime.createChannel("conv_$convId") }.getOrElse {
+            Log.w(TAG, "Realtime not available: ${it.message}")
+            awaitClose {}
+            return@callbackFlow
         }
-        ch.subscribe()
+        runCatching {
+            ch.postgresChangeFlow<PostgresAction>(schema = "public") {
+                table = "conversations"
+                filter = "id=eq.$convId"
+            }.collect { _ ->
+                runCatching {
+                    conversations.select { filter { eq("id", convId) } }
+                        .decodeSingleOrNull<SupabaseConversation>()?.toConversation()
+                }.onSuccess { trySend(it) }
+            }
+        }
+        runCatching { ch.subscribe() }
         runCatching {
             conversations.select { filter { eq("id", convId) } }
                 .decodeSingleOrNull<SupabaseConversation>()?.toConversation()
@@ -283,27 +323,28 @@ class SupabaseConversationSource @Inject constructor(private val client: Supabas
         awaitClose { runCatching { client.realtime.removeChannel(ch) } }
     }
 
-    suspend fun createConversation(conv: Conversation): Result<Unit> = runCatching {
-        val sb = SupabaseConversation(
-            id = conv.id, participantIds = conv.participantIds,
-            lastMessage = conv.lastMessage, lastMessageTime = conv.lastMessageTime,
-            lastMessageSenderId = conv.lastMessageSenderId,
-            lastMessageType = conv.lastMessageType.name,
-            isGroup = conv.isGroup, groupName = conv.groupName,
-            groupPhotoUrl = conv.groupPhotoUrl, groupDescription = conv.groupDescription,
-            adminIds = conv.adminIds, updatedAt = conv.updatedAt
-        )
-        conversations.upsert(sb)
-    }.onFailure { Log.e(TAG, "createConversation failed: ${it.message}") }
+    suspend fun createConversation(conv: Conversation): Result<Unit> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            conversations.upsert(SupabaseConversation(
+                id = conv.id, participantIds = conv.participantIds,
+                lastMessage = conv.lastMessage, lastMessageTime = conv.lastMessageTime,
+                lastMessageSenderId = conv.lastMessageSenderId,
+                lastMessageType = conv.lastMessageType.name,
+                isGroup = conv.isGroup, groupName = conv.groupName,
+                groupPhotoUrl = conv.groupPhotoUrl, groupDescription = conv.groupDescription,
+                adminIds = conv.adminIds, updatedAt = conv.updatedAt
+            ))
+        }.onFailure { Log.e(TAG, "createConversation failed: ${it.message}") }
+    }
 
     suspend fun updateTyping(convId: String, userId: String, typing: Boolean): Result<Unit> = runCatching {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
         val current = conversations.select { filter { eq("id", convId) } }
             .decodeSingleOrNull<SupabaseConversation>() ?: return@runCatching
-        val updated = if (typing)
-            current.typingUserIds + userId
-        else
-            current.typingUserIds - userId
-        conversations.update({ set("typing_user_ids", updated.distinct()) }) {
+        val updated = if (typing) (current.typingUserIds + userId).distinct()
+                      else current.typingUserIds - userId
+        conversations.update({ set("typing_user_ids", updated) }) {
             filter { eq("id", convId) }
         }
     }.onFailure { Log.w(TAG, "updateTyping failed: ${it.message}") }
@@ -313,13 +354,13 @@ class SupabaseConversationSource @Inject constructor(private val client: Supabas
         val existing = runCatching {
             conversations.select { filter { eq("id", id) } }.decodeSingleOrNull<SupabaseConversation>()
         }.getOrNull()
-        if (existing == null) {
+        if (existing == null && networkUtils.isOnline()) {
             runCatching {
                 conversations.upsert(SupabaseConversation(
                     id = id, participantIds = listOf(uid1, uid2),
                     updatedAt = System.currentTimeMillis()
                 ))
-            }.onFailure { Log.e(TAG, "getOrCreate failed: ${it.message}") }
+            }.onFailure { Log.e(TAG, "getOrCreate insert failed: ${it.message}") }
         }
         return id
     }
@@ -328,49 +369,67 @@ class SupabaseConversationSource @Inject constructor(private val client: Supabas
 // ── User Source ────────────────────────────────────────────────────────────────
 
 @Singleton
-class SupabaseUserSource @Inject constructor(private val client: SupabaseClient) {
-
+class SupabaseUserSource @Inject constructor(
+    private val client: SupabaseClient,
+    private val networkUtils: NetworkUtils
+) {
     private val users get() = client.postgrest["users"]
 
     fun listenUser(uid: String): Flow<User?> = callbackFlow {
-        val ch = client.realtime.createChannel("user_$uid")
-        ch.postgresChangeFlow<PostgresAction>(schema = "public") {
-            table = "users"
-            filter = "uid=eq.$uid"
-        }.collect { _ ->
-            runCatching { users.select { filter { eq("uid", uid) } }.decodeSingleOrNull<SupabaseUser>()?.toUser() }
-                .onSuccess { trySend(it) }
+        val ch = runCatching { client.realtime.createChannel("user_$uid") }.getOrElse {
+            Log.w(TAG, "Realtime not available: ${it.message}")
+            awaitClose {}
+            return@callbackFlow
         }
-        ch.subscribe()
+        runCatching {
+            ch.postgresChangeFlow<PostgresAction>(schema = "public") {
+                table = "users"
+                filter = "uid=eq.$uid"
+            }.collect { _ ->
+                runCatching { users.select { filter { eq("uid", uid) } }.decodeSingleOrNull<SupabaseUser>()?.toUser() }
+                    .onSuccess { trySend(it) }
+            }
+        }
+        runCatching { ch.subscribe() }
         runCatching { users.select { filter { eq("uid", uid) } }.decodeSingleOrNull<SupabaseUser>()?.toUser() }
             .onSuccess { trySend(it) }
         awaitClose { runCatching { client.realtime.removeChannel(ch) } }
     }
 
-    suspend fun getUser(uid: String): Result<User?> = runCatching {
-        users.select { filter { eq("uid", uid) } }.decodeSingleOrNull<SupabaseUser>()?.toUser()
-    }.onFailure { Log.e(TAG, "getUser failed: ${it.message}") }
+    suspend fun getUser(uid: String): Result<User?> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            users.select { filter { eq("uid", uid) } }.decodeSingleOrNull<SupabaseUser>()?.toUser()
+        }.onFailure { Log.e(TAG, "getUser failed: ${it.message}") }
+    }
 
-    suspend fun upsertUser(user: User): Result<Unit> = runCatching {
-        users.upsert(SupabaseUser(
-            uid = user.uid, displayName = user.displayName, phoneNumber = user.phoneNumber,
-            email = user.email, photoUrl = user.photoUrl, username = user.username,
-            bio = user.bio, status = user.status, isOnline = user.isOnline,
-            lastSeen = user.lastSeen, isGuest = user.isGuest, fcmToken = user.fcmToken,
-            blockedUids = user.blockedUids, createdAt = user.createdAt
-        ))
-    }.onFailure { Log.e(TAG, "upsertUser failed: ${it.message}") }
+    suspend fun upsertUser(user: User): Result<Unit> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            users.upsert(SupabaseUser(
+                uid = user.uid, displayName = user.displayName, phoneNumber = user.phoneNumber,
+                email = user.email, photoUrl = user.photoUrl, username = user.username,
+                bio = user.bio, status = user.status, isOnline = user.isOnline,
+                lastSeen = user.lastSeen, isGuest = user.isGuest, fcmToken = user.fcmToken,
+                blockedUids = user.blockedUids, createdAt = user.createdAt
+            ))
+        }.onFailure { Log.e(TAG, "upsertUser failed: ${it.message}") }
+    }
 
-    suspend fun updateProfile(uid: String, name: String, bio: String, status: String, photoUrl: String): Result<Unit> = runCatching {
-        users.update({
-            set("display_name", name)
-            set("bio", bio)
-            set("status", status)
-            if (photoUrl.isNotBlank()) set("photo_url", photoUrl)
-        }) { filter { eq("uid", uid) } }
-    }.onFailure { Log.e(TAG, "updateProfile failed: ${it.message}") }
+    suspend fun updateProfile(uid: String, name: String, bio: String, status: String, photoUrl: String): Result<Unit> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            users.update({
+                set("display_name", name)
+                set("bio", bio)
+                set("status", status)
+                if (photoUrl.isNotBlank()) set("photo_url", photoUrl)
+            }) { filter { eq("uid", uid) } }
+        }.onFailure { Log.e(TAG, "updateProfile failed: ${it.message}") }
+    }
 
     suspend fun updatePresence(uid: String, online: Boolean): Result<Unit> = runCatching {
+        if (!networkUtils.isOnline()) return@runCatching
         users.update({
             set("is_online", online)
             set("last_seen", System.currentTimeMillis())
@@ -378,33 +437,46 @@ class SupabaseUserSource @Inject constructor(private val client: SupabaseClient)
     }.onFailure { Log.w(TAG, "updatePresence failed: ${it.message}") }
 
     suspend fun updateFcmToken(uid: String, token: String): Result<Unit> = runCatching {
+        if (!networkUtils.isOnline()) return@runCatching
         users.update({ set("fcm_token", token) }) { filter { eq("uid", uid) } }
     }.onFailure { Log.w(TAG, "updateFcmToken failed: ${it.message}") }
 
-    suspend fun getUsersByPhones(phones: List<String>): Result<List<User>> = runCatching {
-        if (phones.isEmpty()) return@runCatching emptyList()
-        phones.chunked(20).flatMap { chunk ->
-            users.select { filter { isIn("phone_number", chunk) } }
-                .decodeList<SupabaseUser>().map { it.toUser() }
-        }
-    }.onFailure { Log.e(TAG, "getUsersByPhones failed: ${it.message}") }
+    suspend fun getUsersByPhones(phones: List<String>): Result<List<User>> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            if (phones.isEmpty()) return@runCatching emptyList()
+            phones.chunked(20).flatMap { chunk ->
+                users.select { filter { isIn("phone_number", chunk) } }
+                    .decodeList<SupabaseUser>().map { it.toUser() }
+            }
+        }.onFailure { Log.e(TAG, "getUsersByPhones failed: ${it.message}") }
+    }
 
-    suspend fun searchUsers(query: String): Result<List<User>> = runCatching {
-        users.select {
-            filter { ilike("username", "%$query%") }
-            limit(20)
-        }.decodeList<SupabaseUser>().map { it.toUser() }
-    }.onFailure { Log.e(TAG, "searchUsers failed: ${it.message}") }
+    suspend fun searchUsers(query: String): Result<List<User>> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            users.select {
+                filter { ilike("username", "%$query%") }
+                limit(20)
+            }.decodeList<SupabaseUser>().map { it.toUser() }
+        }.onFailure { Log.e(TAG, "searchUsers failed: ${it.message}") }
+    }
 
-    suspend fun blockUser(myUid: String, targetUid: String): Result<Unit> = runCatching {
-        val me = users.select { filter { eq("uid", myUid) } }.decodeSingleOrNull<SupabaseUser>() ?: return@runCatching
-        val updated = (me.blockedUids + targetUid).distinct()
-        users.update({ set("blocked_uids", updated) }) { filter { eq("uid", myUid) } }
-    }.onFailure { Log.e(TAG, "blockUser failed: ${it.message}") }
+    suspend fun blockUser(myUid: String, targetUid: String): Result<Unit> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            val me = users.select { filter { eq("uid", myUid) } }.decodeSingleOrNull<SupabaseUser>() ?: return@runCatching
+            val updated = (me.blockedUids + targetUid).distinct()
+            users.update({ set("blocked_uids", updated) }) { filter { eq("uid", myUid) } }
+        }.onFailure { Log.e(TAG, "blockUser failed: ${it.message}") }
+    }
 
-    suspend fun unblockUser(myUid: String, targetUid: String): Result<Unit> = runCatching {
-        val me = users.select { filter { eq("uid", myUid) } }.decodeSingleOrNull<SupabaseUser>() ?: return@runCatching
-        val updated = me.blockedUids - targetUid
-        users.update({ set("blocked_uids", updated) }) { filter { eq("uid", myUid) } }
-    }.onFailure { Log.e(TAG, "unblockUser failed: ${it.message}") }
+    suspend fun unblockUser(myUid: String, targetUid: String): Result<Unit> {
+        if (!networkUtils.isOnline()) return Result.failure(NoConnectivityException())
+        return runCatching {
+            val me = users.select { filter { eq("uid", myUid) } }.decodeSingleOrNull<SupabaseUser>() ?: return@runCatching
+            val updated = me.blockedUids - targetUid
+            users.update({ set("blocked_uids", updated) }) { filter { eq("uid", myUid) } }
+        }.onFailure { Log.e(TAG, "unblockUser failed: ${it.message}") }
+    }
 }

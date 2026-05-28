@@ -21,7 +21,7 @@
         <de.hdodenhof.circleimageview.CircleImageView
             android:id="@+id/ivAvatar"
             android:layout_width="120dp" android:layout_height="120dp"
-            android:layout_marginTop="64dp"
+            android:layout_marginTop="56dp"
             android:src="@drawable/ic_person"/>
 
         <TextView android:id="@+id/tvContactName"
@@ -29,6 +29,16 @@
             android:layout_marginTop="16dp"
             android:textSize="24sp" android:textStyle="bold"
             android:textColor="@color/white"/>
+
+        <!-- SIM carrier badge -->
+        <TextView android:id="@+id/tvSimBadge"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:paddingHorizontal="12dp" android:paddingVertical="3dp"
+            android:background="@drawable/bg_sim_chip"
+            android:textSize="12sp" android:textColor="@color/white"
+            android:text="SIM 1"
+            android:visibility="gone"/>
 
         <TextView android:id="@+id/tvCallStatus"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -43,60 +53,71 @@
 
         <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
 
-        <!-- Action buttons -->
+        <!-- Action buttons row -->
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="space_evenly"
             android:layout_marginBottom="16dp" android:paddingHorizontal="24dp">
+
             <LinearLayout android:layout_width="64dp" android:layout_height="wrap_content"
                 android:orientation="vertical" android:gravity="center">
                 <ImageButton android:id="@+id/btnMute"
                     android:layout_width="56dp" android:layout_height="56dp"
                     android:background="@drawable/bg_call_btn"
-                    android:src="@drawable/ic_mic" android:tint="@color/white"/>
+                    android:src="@drawable/ic_mic" android:tint="@color/white"
+                    android:contentDescription="Mute"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="Mute" android:textColor="#CCFFFFFF" android:textSize="11sp"
                     android:layout_marginTop="4dp"/>
             </LinearLayout>
+
             <LinearLayout android:layout_width="64dp" android:layout_height="wrap_content"
                 android:orientation="vertical" android:gravity="center">
                 <ImageButton android:id="@+id/btnSpeaker"
                     android:layout_width="56dp" android:layout_height="56dp"
                     android:background="@drawable/bg_call_btn"
-                    android:src="@drawable/ic_volume_down" android:tint="@color/white"/>
+                    android:src="@drawable/ic_volume_down" android:tint="@color/white"
+                    android:contentDescription="Speaker"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="Speaker" android:textColor="#CCFFFFFF" android:textSize="11sp"
                     android:layout_marginTop="4dp"/>
             </LinearLayout>
+
             <LinearLayout android:layout_width="64dp" android:layout_height="wrap_content"
                 android:orientation="vertical" android:gravity="center">
                 <ImageButton android:id="@+id/btnHold"
                     android:layout_width="56dp" android:layout_height="56dp"
                     android:background="@drawable/bg_call_btn"
-                    android:src="@drawable/ic_pause" android:tint="@color/white"/>
+                    android:src="@drawable/ic_pause" android:tint="@color/white"
+                    android:contentDescription="Hold"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="Hold" android:textColor="#CCFFFFFF" android:textSize="11sp"
                     android:layout_marginTop="4dp"/>
             </LinearLayout>
+
             <LinearLayout android:layout_width="64dp" android:layout_height="wrap_content"
                 android:orientation="vertical" android:gravity="center">
                 <ImageButton android:id="@+id/btnKeypad"
                     android:layout_width="56dp" android:layout_height="56dp"
                     android:background="@drawable/bg_call_btn"
-                    android:src="@drawable/ic_dialpad" android:tint="@color/white"/>
+                    android:src="@drawable/ic_dialpad" android:tint="@color/white"
+                    android:contentDescription="Keypad"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="Keypad" android:textColor="#CCFFFFFF" android:textSize="11sp"
                     android:layout_marginTop="4dp"/>
             </LinearLayout>
+
             <LinearLayout android:layout_width="64dp" android:layout_height="wrap_content"
                 android:orientation="vertical" android:gravity="center">
                 <ImageButton android:id="@+id/btnFlipCamera"
                     android:layout_width="56dp" android:layout_height="56dp"
                     android:background="@drawable/bg_call_btn"
-                    android:src="@drawable/ic_flip_camera" android:tint="@color/white"/>
+                    android:src="@drawable/ic_flip_camera" android:tint="@color/white"
+                    android:contentDescription="Flip camera"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="Flip" android:textColor="#CCFFFFFF" android:textSize="11sp"
                     android:layout_marginTop="4dp"/>
             </LinearLayout>
+
         </LinearLayout>
 
         <!-- End call -->
@@ -105,6 +126,8 @@
             android:layout_marginBottom="48dp"
             android:background="@drawable/bg_end_call_btn"
             android:src="@drawable/ic_call_end"
-            android:tint="@color/white"/>
+            android:tint="@color/white"
+            android:contentDescription="End call"/>
+
     </LinearLayout>
 </LinearLayout>

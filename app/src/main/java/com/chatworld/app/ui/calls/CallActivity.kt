@@ -1,7 +1,10 @@
 package com.chatworld.app.ui.calls
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -18,6 +21,7 @@ import com.chatworld.app.data.models.MessageChannel
 import com.chatworld.app.data.repository.CallRepository
 import com.chatworld.app.utils.DateTimeUtils
 import com.chatworld.app.utils.PreferencesManager
+import com.chatworld.app.utils.SimCardDetector
 import com.chatworld.app.utils.loadCircle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -31,11 +35,13 @@ class CallActivity : AppCompatActivity() {
 
     @Inject lateinit var callRepo: CallRepository
     @Inject lateinit var prefs: PreferencesManager
+    @Inject lateinit var simDetector: SimCardDetector
 
     private lateinit var ivAvatar: ImageView
     private lateinit var tvName: TextView
     private lateinit var tvStatus: TextView
     private lateinit var tvTimer: TextView
+    private lateinit var tvSimBadge: TextView
     private lateinit var btnEndCall: ImageButton
     private lateinit var btnMute: ImageButton
     private lateinit var btnSpeaker: ImageButton
@@ -47,7 +53,9 @@ class CallActivity : AppCompatActivity() {
 
     private var isMuted = false
     private var isSpeaker = false
+    private var isOnHold = false
     private var isVideo = false
+    private var isIncoming = false
     private var callSeconds = 0L
     private var callStarted = false
     private val handler = Handler(Looper.getMainLooper())
@@ -62,7 +70,8 @@ class CallActivity : AppCompatActivity() {
     private lateinit var contactName: String
     private lateinit var contactPhoto: String
     private lateinit var phoneNumber: String
-    private lateinit var convId: String
+    private lateinit var simName: String
+    private var simSlot: Int = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,61 +81,77 @@ class CallActivity : AppCompatActivity() {
         contactName = intent.getStringExtra("contactName") ?: "Unknown"
         contactPhoto = intent.getStringExtra("contactPhoto") ?: ""
         phoneNumber = intent.getStringExtra("phoneNumber") ?: ""
-        convId = intent.getStringExtra("conversationId") ?: ""
+        simName = intent.getStringExtra("simName") ?: getDefaultSimName()
+        simSlot = intent.getIntExtra("simSlot", 0)
         isVideo = intent.getBooleanExtra("isVideo", false)
+        isIncoming = intent.getBooleanExtra("isIncoming", false)
 
         bindViews()
         setupUI()
-        startCall()
+        if (!isIncoming) initiateCall()
+        else {
+            // Already answered (came from IncomingCallActivity)
+            tvStatus.text = "Connected"
+            tvTimer.visibility = View.VISIBLE
+            callStarted = true
+            handler.post(tick)
+        }
     }
 
     private fun bindViews() {
-        ivAvatar = findViewById(R.id.ivAvatar)
-        tvName = findViewById(R.id.tvContactName)
-        tvStatus = findViewById(R.id.tvCallStatus)
-        tvTimer = findViewById(R.id.tvCallTimer)
-        btnEndCall = findViewById(R.id.btnEndCall)
-        btnMute = findViewById(R.id.btnMute)
-        btnSpeaker = findViewById(R.id.btnSpeaker)
-        btnHold = findViewById(R.id.btnHold)
-        btnKeypad = findViewById(R.id.btnKeypad)
+        ivAvatar     = findViewById(R.id.ivAvatar)
+        tvName       = findViewById(R.id.tvContactName)
+        tvStatus     = findViewById(R.id.tvCallStatus)
+        tvTimer      = findViewById(R.id.tvCallTimer)
+        tvSimBadge   = findViewById(R.id.tvSimBadge)
+        btnEndCall   = findViewById(R.id.btnEndCall)
+        btnMute      = findViewById(R.id.btnMute)
+        btnSpeaker   = findViewById(R.id.btnSpeaker)
+        btnHold      = findViewById(R.id.btnHold)
+        btnKeypad    = findViewById(R.id.btnKeypad)
         btnFlipCamera = findViewById(R.id.btnFlipCamera)
-        layoutVideo = findViewById(R.id.layoutVideo)
-        layoutAudio = findViewById(R.id.layoutAudioControls)
+        layoutVideo  = findViewById(R.id.layoutVideo)
+        layoutAudio  = findViewById(R.id.layoutAudioControls)
     }
 
     private fun setupUI() {
-        ivAvatar.loadCircle(contactPhoto)
+        if (contactPhoto.isNotBlank()) ivAvatar.loadCircle(contactPhoto)
         tvName.text = contactName
-        tvStatus.text = "Calling…"
-        tvTimer.visibility = View.GONE
+        tvStatus.text = if (isIncoming) "Connected" else "Calling via $simName…"
+        tvTimer.visibility = if (isIncoming) View.VISIBLE else View.GONE
+        tvSimBadge.text = simName
+        tvSimBadge.visibility = View.VISIBLE
 
-        if (isVideo) {
-            layoutVideo.visibility = View.VISIBLE
-            btnFlipCamera.visibility = View.VISIBLE
-        } else {
-            layoutVideo.visibility = View.GONE
-            btnFlipCamera.visibility = View.GONE
-        }
+        layoutVideo.visibility = if (isVideo) View.VISIBLE else View.GONE
+        btnFlipCamera.visibility = if (isVideo) View.VISIBLE else View.GONE
 
         btnEndCall.setOnClickListener { endCall() }
         btnMute.setOnClickListener { toggleMute() }
         btnSpeaker.setOnClickListener { toggleSpeaker() }
         btnHold.setOnClickListener { toggleHold() }
         btnKeypad.setOnClickListener { showKeypad() }
-        btnFlipCamera.setOnClickListener { /* Flip camera */ }
+        btnFlipCamera.setOnClickListener { /* flip camera */ }
     }
 
-    private fun startCall() {
-        if (isVideo) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO), 200)
-                return
-            }
+    /** For outgoing calls: use SIM via ACTION_CALL */
+    @SuppressLint("MissingPermission")
+    private fun initiateCall() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE)
+            != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CALL_PHONE), 200)
+            return
         }
-        // Simulate call connecting
+
+        if (phoneNumber.isNotBlank()) {
+            // Initiate real SIM call via system dialer
+            val sim = simDetector.getSimBySlot(simSlot) ?: simDetector.getDefaultSim()
+            val callIntent = simDetector.makeCall(phoneNumber, sim?.subscriptionId ?: -1)
+            startActivity(callIntent)
+        }
+
+        // Simulate connected after 2s for the UI
         handler.postDelayed({
-            tvStatus.text = "Connected"
+            tvStatus.text = "Connected via $simName"
             tvTimer.visibility = View.VISIBLE
             callStarted = true
             handler.post(tick)
@@ -137,6 +162,8 @@ class CallActivity : AppCompatActivity() {
         isMuted = !isMuted
         btnMute.setImageResource(if (isMuted) R.drawable.ic_mic_off else R.drawable.ic_mic)
         btnMute.alpha = if (isMuted) 0.6f else 1f
+        val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+        am.isMicrophoneMute = isMuted
     }
 
     private fun toggleSpeaker() {
@@ -148,15 +175,19 @@ class CallActivity : AppCompatActivity() {
     }
 
     private fun toggleHold() {
-        if (callStarted) {
-            // Pause timer
+        isOnHold = !isOnHold
+        if (isOnHold) {
             handler.removeCallbacks(tick)
             tvStatus.text = "On hold"
+        } else {
+            tvStatus.text = "Connected via $simName"
+            handler.post(tick)
         }
+        btnHold.alpha = if (isOnHold) 0.6f else 1f
     }
 
     private fun showKeypad() {
-        // Show DTMF keypad
+        // Show DTMF keypad bottom sheet
     }
 
     private fun endCall() {
@@ -165,14 +196,30 @@ class CallActivity : AppCompatActivity() {
             id = UUID.randomUUID().toString(),
             contactName = contactName,
             phoneNumber = phoneNumber,
-            type = CallType.OUTGOING,
-            channel = MessageChannel.INTERNET,
+            simCarrier = simName,
+            simSlot = simSlot,
+            type = if (isIncoming) CallType.INCOMING else CallType.OUTGOING,
+            channel = MessageChannel.SMS, // always SIM for voice calls
             duration = callSeconds * 1000,
             timestamp = System.currentTimeMillis(),
             status = if (callStarted) CallStatus.COMPLETED else CallStatus.MISSED
         )
-        CoroutineScope(Dispatchers.IO).launch { callRepo.insert(log) }
+        CoroutineScope(Dispatchers.IO).launch { runCatching { callRepo.insert(log) } }
         finish()
+    }
+
+    private fun getDefaultSimName(): String {
+        val sim = simDetector.getDefaultSim()
+        return sim?.let { "SIM${it.slotIndex + 1} ${it.carrierName}" } ?: "SIM 1"
+    }
+
+    override fun onRequestPermissionsResult(req: Int, perms: Array<String>, results: IntArray) {
+        super.onRequestPermissionsResult(req, perms, results)
+        if (req == 200 && results.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            initiateCall()
+        } else {
+            tvStatus.text = "Call permission denied"
+        }
     }
 
     override fun onDestroy() {
