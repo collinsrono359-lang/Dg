@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@color/colorSurface"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="20dp"
+    android:paddingBottom="32dp">
+
+    <!-- Handle bar -->
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:background="#7C3AED"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="20dp"/>
+
+    <TextView
+        android:id="@+id/tvGateTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Sign up to continue"
+        android:textColor="@color/colorOnSurface"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="10dp"/>
+
+    <TextView
+        android:id="@+id/tvGateMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="This feature requires a free ChatWorld account."
+        android:textColor="@color/colorOnSurfaceVariant"
+        android:textSize="14sp"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="24dp"/>
+
+    <Button
+        android:id="@+id/btnGateEmail"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="Continue with Email"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="@color/colorPrimary"
+        android:layout_marginBottom="10dp"/>
+
+    <Button
+        android:id="@+id/btnGateGoogle"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="Continue with Google"
+        android:textColor="@color/colorPrimary"
+        android:backgroundTint="@color/colorSurface"
+        android:strokeColor="@color/colorPrimary"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_marginBottom="10dp"/>
+
+    <Button
+        android:id="@+id/btnGateCancel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Not Now"
+        style="@style/Widget.MaterialComponents.Button.TextButton"
+        android:textColor="@color/colorOnSurfaceVariant"/>
+</LinearLayout>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="end"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="2dp">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:orientation="vertical"
+        android:maxWidth="280dp">
+
+        <!-- Reply preview -->
+        <LinearLayout android:id="@+id/layoutReply"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="#1F000000" android:padding="6dp"
+            android:orientation="horizontal" android:visibility="gone">
+            <View android:layout_width="3dp" android:layout_height="match_parent"
+                android:background="@color/colorPrimary" android:layout_marginEnd="6dp"/>
+            <TextView android:id="@+id/tvReplyContent"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="12sp" android:maxLines="2" android:ellipsize="end"
+                android:textColor="@color/colorTextSecondary"/>
+        </LinearLayout>
+
+        <!-- Forwarded badge -->
+        <TextView android:id="@+id/ivForwarded"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="↪ Forwarded"
+            android:textSize="11sp" android:textColor="@color/colorTextSecondary"
+            android:visibility="gone"/>
+
+        <!-- Bubble -->
+        <androidx.cardview.widget.CardView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            app:cardBackgroundColor="@color/colorBubbleOut"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="1dp"
+            xmlns:app="http://schemas.android.com/apk/res-auto">
+
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="8dp">
+
+                <TextView android:id="@+id/tvContent"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="14sp" android:textColor="@color/colorTextPrimary"
+                    android:maxWidth="260dp"/>
+
+                <!-- Detected actions -->
+                <LinearLayout android:id="@+id/layoutDetectedActions"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="end"
+                    android:visibility="gone"/>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="end" android:layout_marginTop="2dp">
+                    <TextView android:id="@+id/tvSimBadge"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="9sp" android:textColor="@color/colorSmsChip"
+                        android:background="@drawable/bg_chip_sms"
+                        android:paddingHorizontal="4dp"
+                        android:layout_marginEnd="4dp" android:visibility="gone"/>
+                    <ImageView android:id="@+id/ivStar"
+                        android:layout_width="12dp" android:layout_height="12dp"
+                        android:src="@drawable/ic_star_filled"
+                        android:layout_marginEnd="4dp"
+                        android:visibility="gone"/>
+                    <TextView android:id="@+id/tvTime"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="10sp" android:textColor="@color/colorTextHint"/>
+                    <ImageView android:id="@+id/ivStatus"
+                        android:layout_width="14dp" android:layout_height="14dp"
+                        android:layout_marginStart="2dp"/>
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+    </LinearLayout>
+</LinearLayout>

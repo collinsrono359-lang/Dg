@@ -1,0 +1,132 @@
+package com.chatworld.app.ui.legal
+
+import android.os.Bundle
+import android.widget.Button
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import com.chatworld.app.R
+import com.chatworld.app.utils.PreferencesManager
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class TermsActivity : AppCompatActivity() {
+
+    @Inject lateinit var prefs: PreferencesManager
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_terms)
+        setSupportActionBar(findViewById(R.id.toolbar))
+        supportActionBar?.apply { title = "Terms and Conditions"; setDisplayHomeAsUpEnabled(true) }
+
+        findViewById<TextView>(R.id.tvTermsContent).text = TERMS_TEXT
+
+        val btnAccept = findViewById<Button>(R.id.btnAcceptTerms)
+        val showAccept = intent.getBooleanExtra("show_accept_button", false)
+        btnAccept?.visibility = if (showAccept) android.view.View.VISIBLE else android.view.View.GONE
+        btnAccept?.setOnClickListener {
+            prefs.termsAccepted = true
+            setResult(RESULT_OK)
+            finish()
+        }
+    }
+
+    override fun onSupportNavigateUp(): Boolean { finish(); return true }
+
+    companion object {
+        val TERMS_TEXT = """
+CHATWORLD TERMS AND CONDITIONS
+
+Last updated: May 2025
+
+PLEASE READ THESE TERMS CAREFULLY BEFORE USING CHATWORLD.
+
+1. ACCEPTANCE OF TERMS
+By downloading, installing, or using ChatWorld ("the App"), you agree to be bound by these Terms and Conditions ("Terms"). If you do not agree to these Terms, do not use the App.
+
+2. DESCRIPTION OF SERVICE
+ChatWorld is a dual-channel messaging application that enables:
+• SMS messaging via your device's SIM card(s)
+• Internet-based messaging via Supabase
+• AI-powered auto-reply (requires API key)
+• Contact discovery and group messaging
+• Voice and video call routing through SIM cards
+
+3. ELIGIBILITY
+You must be at least 13 years of age to use ChatWorld. By using the App, you represent that you meet this requirement. If you are under 18, you must have parental or guardian consent.
+
+4. ACCOUNT REGISTRATION
+4.1 You may use the App as a guest for SMS-based features without creating an account.
+4.2 Creating an account is required for internet messaging, cloud sync, contact discovery, and linked devices features.
+4.3 You are responsible for maintaining the confidentiality of your account credentials.
+4.4 You agree to provide accurate, complete, and current information during registration.
+4.5 You may not create more than 3 accounts from a single device within a 24-hour period.
+4.6 You are responsible for all activity that occurs under your account.
+
+5. ACCEPTABLE USE
+You agree NOT to use ChatWorld to:
+• Send spam, unsolicited messages, or commercial solicitations
+• Harass, threaten, bully, or harm other users
+• Send or store illegal content, including child exploitation material
+• Impersonate other persons or entities
+• Attempt to gain unauthorized access to other accounts or systems
+• Use the App for any illegal purpose
+• Transmit malware, viruses, or other malicious code
+• Circumvent any security features of the App
+• Violate the intellectual property rights of others
+
+6. SMS AND PHONE FEATURES
+6.1 ChatWorld can be set as your default SMS application. This is optional.
+6.2 Standard carrier charges apply for SMS messages sent through your SIM card.
+6.3 ChatWorld is not responsible for charges incurred through your carrier.
+6.4 Phone calls made through ChatWorld are routed through your device's SIM and are subject to standard carrier rates.
+6.5 You are responsible for ensuring that you have appropriate permissions to send messages to phone numbers.
+
+7. PRIVACY AND DATA
+7.1 Your use of ChatWorld is also governed by our Privacy Policy.
+7.2 We collect only the data necessary to provide the service.
+7.3 SMS messages sent via SIM remain on your device and are not transmitted to our servers unless you have internet messaging enabled.
+7.4 Internet messages are stored on Supabase servers for message delivery and sync.
+7.5 You can delete your account at any time from Settings > Delete Account.
+
+8. LINKED DEVICES
+8.1 You may link up to 5 devices to a single ChatWorld account.
+8.2 Linked devices will share internet messages and notifications.
+8.3 You are responsible for securing your linked devices.
+8.4 You should disconnect devices that you no longer own or control immediately.
+
+9. AI AUTO-REPLY
+9.1 The AI auto-reply feature requires you to provide your own API keys for supported AI providers.
+9.2 API keys are stored in encrypted storage on your device.
+9.3 We do not have access to your AI API keys.
+9.4 You are responsible for compliance with the terms of service of any AI provider you use.
+9.5 We are not responsible for content generated by AI auto-replies.
+
+10. INTELLECTUAL PROPERTY
+10.1 ChatWorld and its original content, features, and functionality are owned by the developers and are protected by copyright, trademark, and other intellectual property laws.
+10.2 You may not copy, modify, distribute, sell, or lease any part of our App without our written permission.
+
+11. DISCLAIMER OF WARRANTIES
+THE APP IS PROVIDED "AS IS" WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED. WE DO NOT WARRANT THAT THE APP WILL BE UNINTERRUPTED, ERROR-FREE, OR SECURE. USE OF THE APP IS AT YOUR OWN RISK.
+
+12. LIMITATION OF LIABILITY
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, WE SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING OUT OF YOUR USE OF THE APP.
+
+13. TERMINATION
+We reserve the right to suspend or terminate your account at any time for violations of these Terms. You may delete your account at any time from Settings.
+
+14. CHANGES TO TERMS
+We may update these Terms periodically. Continued use of the App after changes constitutes acceptance of the new Terms. We will notify you of significant changes through the App.
+
+15. GOVERNING LAW
+These Terms shall be governed by applicable law. Disputes shall be resolved through binding arbitration, except where prohibited by law.
+
+16. CONTACT
+For questions about these Terms, contact us through the App's feedback feature.
+
+By using ChatWorld, you acknowledge that you have read, understood, and agree to these Terms and Conditions.
+        """.trimIndent()
+    }
+}

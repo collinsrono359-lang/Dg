@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/colorChatBackground">
+
+    <!-- Toolbar -->
+    <LinearLayout
+        android:id="@+id/layoutToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@color/colorToolbar"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="4dp">
+        <ImageButton android:id="@+id/btnBack"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_arrow_back" android:tint="@color/white"/>
+        <de.hdodenhof.circleimageview.CircleImageView
+            android:id="@+id/ivAvatar"
+            android:layout_width="38dp" android:layout_height="38dp"
+            android:layout_marginHorizontal="4dp"
+            android:src="@drawable/ic_person"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:layout_marginHorizontal="4dp">
+            <TextView android:id="@+id/tvContactName"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/white" android:textSize="16sp" android:textStyle="bold"
+                android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/tvStatus"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#CCFFFFFF" android:textSize="12sp" android:text="Online"/>
+            <TextView android:id="@+id/tvTypingIndicator"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#CCFFFFFF" android:textSize="12sp"
+                android:text="typing…" android:visibility="gone"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/btnVideoCall"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_video_call" android:tint="@color/white"/>
+        <ImageButton android:id="@+id/btnVoiceCall"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_call" android:tint="@color/white"/>
+        <ImageButton android:id="@+id/btnSearch"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_search" android:tint="@color/white"/>
+        <ImageButton android:id="@+id/btnMore"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_more_vert" android:tint="@color/white"/>
+    </LinearLayout>
+
+    <!-- Search bar (hidden by default) -->
+    <LinearLayout
+        android:id="@+id/layoutSearch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:visibility="gone"
+        android:padding="8dp">
+        <EditText android:id="@+id/etSearch"
+            android:layout_width="match_parent" android:layout_height="40dp"
+            android:hint="Search in chat…"
+            android:background="@drawable/bg_input_rounded"
+            android:paddingHorizontal="12dp"/>
+    </LinearLayout>
+
+    <!-- Pinned message -->
+    <LinearLayout
+        android:id="@+id/layoutPinnedMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFF8E1"
+        android:padding="8dp"
+        android:visibility="gone">
+        <TextView android:id="@+id/tvPinnedMessage"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="12sp" android:textColor="@color/colorTextSecondary"
+            android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+
+    <!-- Messages -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvMessages"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingVertical="8dp"/>
+
+    <!-- SIM / Channel badge -->
+    <TextView android:id="@+id/tvSimBadge"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#1F000000"
+        android:textSize="11sp"
+        android:textColor="@color/colorTextSecondary"
+        android:gravity="center"
+        android:paddingVertical="2dp"
+        android:visibility="gone"/>
+
+    <!-- Reply preview -->
+    <LinearLayout
+        android:id="@+id/layoutReplyPreview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFF8E1"
+        android:orientation="horizontal"
+        android:padding="8dp"
+        android:visibility="gone">
+        <View android:layout_width="3dp" android:layout_height="match_parent"
+            android:background="@color/colorPrimary" android:layout_marginEnd="8dp"/>
+        <TextView android:id="@+id/tvReplyPreview"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="13sp" android:maxLines="2" android:ellipsize="end"/>
+        <ImageButton android:id="@+id/btnCloseReply"
+            android:layout_width="32dp" android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_close"/>
+    </LinearLayout>
+
+    <!-- Input bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/colorBackground"
+        android:orientation="horizontal"
+        android:padding="4dp"
+        android:gravity="center_vertical">
+
+        <ImageButton android:id="@+id/btnEmoji"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_emoji"/>
+
+        <EditText android:id="@+id/etMessage"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="@string/type_message"
+            android:background="@drawable/bg_input_rounded"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:maxLines="5"
+            android:inputType="textMultiLine|textCapSentences"/>
+
+        <ImageButton android:id="@+id/btnAttach"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_attach"/>
+
+        <ImageButton android:id="@+id/btnChannelToggle"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_internet_small"/>
+
+        <ImageButton android:id="@+id/btnSend"
+            android:layout_width="44dp" android:layout_height="44dp"
+            android:background="@drawable/bg_send_button"
+            android:src="@drawable/ic_send"
+            android:tint="@color/white"
+            android:visibility="gone"/>
+
+        <ImageButton android:id="@+id/btnAudio"
+            android:layout_width="44dp" android:layout_height="44dp"
+            android:background="@drawable/bg_send_button"
+            android:src="@drawable/ic_mic"
+            android:tint="@color/white"/>
+
+        <TextView android:id="@+id/tvRecordTimer"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#F44336" android:textSize="12sp"
+            android:visibility="gone" android:layout_marginStart="4dp"/>
+    </LinearLayout>
+</LinearLayout>
